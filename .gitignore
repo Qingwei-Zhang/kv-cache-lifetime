@@ -1,0 +1,14 @@
+# Large dataset binaries (keep locally; too big for GitHub)
+packet_c16.zip
+packet_c16/**/data/*.pt
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.DS_Store
+Thumbs.db
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
