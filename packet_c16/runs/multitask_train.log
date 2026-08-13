@@ -1,0 +1,102 @@
+device=cuda  cuda_available=True
+gpu=NVIDIA GeForce RTX 5090
+加载 train/validation ...
+[dataset] reading part_0000.pt ...
+  have 4003/20312
+[dataset] reading part_0001.pt ...
+  have 7981/20312
+[dataset] reading part_0002.pt ...
+  have 11990/20312
+[dataset] reading part_0003.pt ...
+  have 16019/20312
+[dataset] reading part_0004.pt ...
+  have 20006/20312
+[dataset] reading part_0005.pt ...
+  have 20312/20312
+[dataset] reading part_0000.pt ...
+  have 522/2539
+[dataset] reading part_0001.pt ...
+  have 1041/2539
+[dataset] reading part_0002.pt ...
+  have 1541/2539
+[dataset] reading part_0003.pt ...
+  have 2014/2539
+[dataset] reading part_0004.pt ...
+  have 2499/2539
+[dataset] reading part_0005.pt ...
+  have 2539/2539
+params=17,954 (<=100K)
+epoch 01  loss=0.9874  reg=0.5224  cls=0.4650  time=34.7s
+[val] spearman=0.6520  nonzero_sp=0.0912  auprc=0.9031  auroc=0.9480  recall@30=0.8395  mae=10.0926
+  ^ saved best (nonzero_spearman=0.0912) -> runs/multitask/best.pt
+epoch 02  loss=0.9265  reg=0.4898  cls=0.4367  time=37.3s
+[val] spearman=0.6573  nonzero_sp=0.1212  auprc=0.9108  auroc=0.9517  recall@30=0.8479  mae=9.8726
+  ^ saved best (nonzero_spearman=0.1212) -> runs/multitask/best.pt
+epoch 03  loss=0.9025  reg=0.4789  cls=0.4236  time=38.2s
+[val] spearman=0.6625  nonzero_sp=0.1279  auprc=0.9138  auroc=0.9534  recall@30=0.8519  mae=9.7269
+  ^ saved best (nonzero_spearman=0.1279) -> runs/multitask/best.pt
+epoch 04  loss=0.8927  reg=0.4744  cls=0.4183  time=37.1s
+[val] spearman=0.6636  nonzero_sp=0.1331  auprc=0.9149  auroc=0.9541  recall@30=0.8533  mae=9.8246
+  ^ saved best (nonzero_spearman=0.1331) -> runs/multitask/best.pt
+epoch 05  loss=0.8837  reg=0.4701  cls=0.4136  time=30.2s
+[val] spearman=0.6675  nonzero_sp=0.1352  auprc=0.9167  auroc=0.9552  recall@30=0.8557  mae=9.6312
+  ^ saved best (nonzero_spearman=0.1352) -> runs/multitask/best.pt
+epoch 06  loss=0.8750  reg=0.4659  cls=0.4091  time=35.2s
+[val] spearman=0.6704  nonzero_sp=0.1439  auprc=0.9180  auroc=0.9562  recall@30=0.8572  mae=9.5450
+  ^ saved best (nonzero_spearman=0.1439) -> runs/multitask/best.pt
+epoch 07  loss=0.8696  reg=0.4635  cls=0.4061  time=37.2s
+[val] spearman=0.6710  nonzero_sp=0.1430  auprc=0.9184  auroc=0.9563  recall@30=0.8571  mae=9.5181
+  no improve, patience=4
+epoch 08  loss=0.8653  reg=0.4616  cls=0.4037  time=38.1s
+[val] spearman=0.6739  nonzero_sp=0.1488  auprc=0.9197  auroc=0.9573  recall@30=0.8591  mae=9.4936
+  ^ saved best (nonzero_spearman=0.1488) -> runs/multitask/best.pt
+epoch 09  loss=0.8623  reg=0.4600  cls=0.4023  time=38.4s
+[val] spearman=0.6744  nonzero_sp=0.1555  auprc=0.9198  auroc=0.9574  recall@30=0.8586  mae=9.6055
+  ^ saved best (nonzero_spearman=0.1555) -> runs/multitask/best.pt
+epoch 10  loss=0.8589  reg=0.4587  cls=0.4002  time=36.7s
+[val] spearman=0.6750  nonzero_sp=0.1486  auprc=0.9207  auroc=0.9579  recall@30=0.8600  mae=9.6676
+  no improve, patience=4
+epoch 11  loss=0.8562  reg=0.4573  cls=0.3989  time=35.3s
+[val] spearman=0.6761  nonzero_sp=0.1550  auprc=0.9208  auroc=0.9580  recall@30=0.8608  mae=9.3855
+  no improve, patience=3
+epoch 12  loss=0.8537  reg=0.4563  cls=0.3974  time=38.2s
+[val] spearman=0.6757  nonzero_sp=0.1501  auprc=0.9215  auroc=0.9583  recall@30=0.8607  mae=9.4940
+  no improve, patience=2
+epoch 13  loss=0.8513  reg=0.4553  cls=0.3960  time=38.3s
+[val] spearman=0.6771  nonzero_sp=0.1591  auprc=0.9222  auroc=0.9587  recall@30=0.8618  mae=9.3891
+  ^ saved best (nonzero_spearman=0.1591) -> runs/multitask/best.pt
+epoch 14  loss=0.8488  reg=0.4541  cls=0.3947  time=37.4s
+[val] spearman=0.6773  nonzero_sp=0.1637  auprc=0.9221  auroc=0.9586  recall@30=0.8623  mae=9.4342
+  ^ saved best (nonzero_spearman=0.1637) -> runs/multitask/best.pt
+epoch 15  loss=0.8467  reg=0.4531  cls=0.3936  time=38.0s
+[val] spearman=0.6789  nonzero_sp=0.1696  auprc=0.9229  auroc=0.9590  recall@30=0.8629  mae=9.4389
+  ^ saved best (nonzero_spearman=0.1696) -> runs/multitask/best.pt
+epoch 16  loss=0.8447  reg=0.4520  cls=0.3927  time=37.0s
+[val] spearman=0.6787  nonzero_sp=0.1580  auprc=0.9230  auroc=0.9591  recall@30=0.8629  mae=9.4012
+  no improve, patience=4
+epoch 17  loss=0.8429  reg=0.4512  cls=0.3917  time=37.0s
+[val] spearman=0.6801  nonzero_sp=0.1613  auprc=0.9229  auroc=0.9590  recall@30=0.8631  mae=9.5283
+  no improve, patience=3
+epoch 18  loss=0.8416  reg=0.4506  cls=0.3910  time=36.2s
+[val] spearman=0.6809  nonzero_sp=0.1617  auprc=0.9236  auroc=0.9596  recall@30=0.8637  mae=9.4056
+  no improve, patience=2
+epoch 19  loss=0.8393  reg=0.4495  cls=0.3898  time=38.4s
+[val] spearman=0.6813  nonzero_sp=0.1713  auprc=0.9238  auroc=0.9597  recall@30=0.8636  mae=9.4368
+  ^ saved best (nonzero_spearman=0.1713) -> runs/multitask/best.pt
+epoch 20  loss=0.8378  reg=0.4486  cls=0.3892  time=38.2s
+[val] spearman=0.6822  nonzero_sp=0.1695  auprc=0.9243  auroc=0.9600  recall@30=0.8640  mae=9.3705
+  no improve, patience=4
+加载 best 并评估 test ...
+[dataset] reading part_0000.pt ...
+  have 475/2540
+[dataset] reading part_0001.pt ...
+  have 978/2540
+[dataset] reading part_0002.pt ...
+  have 1469/2540
+[dataset] reading part_0003.pt ...
+  have 1967/2540
+[dataset] reading part_0004.pt ...
+  have 2495/2540
+[dataset] reading part_0005.pt ...
+  have 2540/2540
+[test] spearman=0.6832  nonzero_sp=0.1754  auprc=0.9241  auroc=0.9600  recall@30=0.8649  mae=9.3899

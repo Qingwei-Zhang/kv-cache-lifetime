@@ -1,6 +1,14 @@
 # Large dataset binaries (keep locally; too big for GitHub)
 packet_c16.zip
 packet_c16/**/data/*.pt
+packet_c16/data/*.pt
+
+# Local secrets / server brief (do not push)
+guidance.md
+
+# Scratch runs
+packet_c16/runs/smoke/
+
 **/__pycache__/
 *.py[cod]
 .venv/
