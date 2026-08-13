@@ -1,0 +1,15 @@
+{
+  "spearman": 0.674,
+  "mae": 10.4652,
+  "rmse": 17.0022,
+  "r2": 0.467,
+  "reg_n": 516448,
+  "nonzero_spearman": 0.3105,
+  "nonzero_n": 187616,
+  "auprc": 0.9289,
+  "auroc": 0.9633,
+  "recall@30": 0.8716,
+  "base_rate": 0.271,
+  "evict_ndcg": 0.9851,
+  "evict_recall@30": 0.4183
+}

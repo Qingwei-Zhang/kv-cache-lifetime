@@ -2,12 +2,15 @@
 
 约束目标：参数量 ≤ 100K。
 输入按 chunk 独立编码（traj 时序 + meta 静态）。
+
+v2：GRU 最后隐状态 + mask 均值池化，增强对整段观察窗模式的利用。
 """
 
 from __future__ import annotations
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 
 class ChunkLifetimeNet(nn.Module):
@@ -16,13 +19,18 @@ class ChunkLifetimeNet(nn.Module):
         traj_ch: int = 11,
         meta_ch: int = 11,
         obs: int = 16,
-        hidden: int = 48,
-        traj_dim: int = 32,
-        meta_dim: int = 16,
+        hidden: int = 80,
+        traj_dim: int = 48,
+        meta_dim: int = 24,
+        dropout: float = 0.1,
     ):
         super().__init__()
         self.obs = obs
-        self.in_proj = nn.Linear(traj_ch, traj_dim)
+        self.in_proj = nn.Sequential(
+            nn.Linear(traj_ch, traj_dim),
+            nn.LayerNorm(traj_dim),
+            nn.ReLU(inplace=True),
+        )
         self.gru = nn.GRU(
             input_size=traj_dim,
             hidden_size=hidden,
@@ -31,12 +39,16 @@ class ChunkLifetimeNet(nn.Module):
         )
         self.meta_mlp = nn.Sequential(
             nn.Linear(meta_ch, meta_dim),
+            nn.LayerNorm(meta_dim),
             nn.ReLU(inplace=True),
         )
-        fuse_in = hidden + meta_dim
+        # last hidden + masked mean
+        fuse_in = hidden * 2 + meta_dim
         self.fuse = nn.Sequential(
             nn.Linear(fuse_in, hidden),
+            nn.LayerNorm(hidden),
             nn.ReLU(inplace=True),
+            nn.Dropout(dropout),
             nn.Linear(hidden, hidden),
             nn.ReLU(inplace=True),
         )
@@ -60,18 +72,21 @@ class ChunkLifetimeNet(nn.Module):
         """
         x = self.in_proj(traj)  # [N, T, D]
         lengths = traj_mask.sum(dim=1).clamp(min=1).long()
-        # pack 以忽略无效步
         packed = nn.utils.rnn.pack_padded_sequence(
             x, lengths.cpu(), batch_first=True, enforce_sorted=False
         )
-        _, h = self.gru(packed)  # h: [1, N, H]
-        h = h.squeeze(0)
+        out, h = self.gru(packed)  # h: [1, N, H]
+        h_last = h.squeeze(0)
+        seq, _ = nn.utils.rnn.pad_packed_sequence(
+            out, batch_first=True, total_length=traj.size(1)
+        )
+        mask = traj_mask.unsqueeze(-1).clamp(0, 1)
+        h_mean = (seq * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1.0)
+
         m = self.meta_mlp(meta)
-        z = self.fuse(torch.cat([h, m], dim=-1))
-        reg = self.reg_head(z).squeeze(-1)
+        z = self.fuse(torch.cat([h_last, h_mean, m], dim=-1))
+        reg = F.softplus(self.reg_head(z).squeeze(-1))
         cls = self.cls_head(z).squeeze(-1)
-        # lifetime 非负；用 softplus 稳一点
-        reg = torch.nn.functional.softplus(reg)
         return reg, cls
 
 

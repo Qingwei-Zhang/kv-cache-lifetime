@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""多任务训练：回归 lifetime + 分类 windowed hit。
+"""多任务训练：回归寿命/剩余寿命 + 分类 windowed hit。
 
 用法示例:
-    python train.py --max-samples 64 --epochs 3 --batch-size 4
-    python train.py --epochs 20 --early-stop-metric nonzero_spearman
+    python train.py --target remaining --epochs 40 --cosine
+    python train.py --target lifetime --out-dir runs/multitask_v2
 
-早停默认看 validation 的 nonzero Spearman。
+默认 target=remaining：在 score_time（≈观察窗结束/写盘决策代理时刻）
+预测 remaining = max(0, last_hit - score_time)。
 """
 
 from __future__ import annotations
@@ -30,19 +31,30 @@ def parse_args():
     p = argparse.ArgumentParser(description="packet_c16 multitask train")
     p.add_argument("--data-dir", default="data")
     p.add_argument("--out-dir", default="runs/multitask")
+    p.add_argument(
+        "--target",
+        default="remaining",
+        choices=["remaining", "lifetime"],
+        help="remaining=写盘/决策时刻剩余寿命；lifetime=从 birth 起的全寿命",
+    )
     p.add_argument("--epochs", type=int, default=10)
     p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--weight-decay", type=float, default=1e-4)
-    p.add_argument("--reg-weight", type=float, default=1.0)
-    p.add_argument("--cls-weight", type=float, default=1.0)
+    p.add_argument("--reg-weight", type=float, default=1.5)
+    p.add_argument("--cls-weight", type=float, default=0.7)
     p.add_argument("--pos-weight", type=float, default=3.0, help="BCE 正类权重")
-    p.add_argument("--hidden", type=int, default=48)
+    p.add_argument("--nonzero-weight", type=float, default=3.0, help="lifetime>0 回归样本权重")
+    p.add_argument("--rank-weight", type=float, default=0.3, help="nonzero pairwise 排序损失权重")
+    p.add_argument("--rank-pairs", type=int, default=2048, help="每 batch 最多采样排序对")
+    p.add_argument("--hidden", type=int, default=80)
+    p.add_argument("--dropout", type=float, default=0.1)
     p.add_argument("--max-samples", type=int, default=None, help="限制每划分样本数（冒烟）")
     p.add_argument("--num-workers", type=int, default=0)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--patience", type=int, default=5)
+    p.add_argument("--patience", type=int, default=8)
+    p.add_argument("--cosine", action="store_true", help="AdamW + cosine annealing")
     p.add_argument(
         "--early-stop-metric",
         default="nonzero_spearman",
@@ -60,34 +72,73 @@ def set_seed(seed: int):
         torch.cuda.manual_seed_all(seed)
 
 
-def multitask_loss(batch, reg_pred, cls_logit, reg_w, cls_w, pos_weight, device):
+def pairwise_rank_loss(
+    pred: torch.Tensor,
+    target: torch.Tensor,
+    max_pairs: int,
+) -> torch.Tensor:
+    """对 lifetime 不同的样本对施加 margin ranking（鼓励相对顺序）。"""
+    n = pred.numel()
+    if n < 2:
+        return pred.new_zeros(())
+    # 随机采样 index 对
+    n_pairs = min(max_pairs, n * (n - 1) // 2, n * 8)
+    i = torch.randint(0, n, (n_pairs,), device=pred.device)
+    j = torch.randint(0, n, (n_pairs,), device=pred.device)
+    diff_t = target[i] - target[j]
+    keep = diff_t.abs() > 1e-6
+    if not keep.any():
+        return pred.new_zeros(())
+    i, j, diff_t = i[keep], j[keep], diff_t[keep]
+    # sign: +1 表示 i 应大于 j
+    sign = torch.sign(diff_t)
+    return F.softplus(-(pred[i] - pred[j]) * sign).mean()
+
+
+def multitask_loss(batch, reg_pred, cls_logit, args, device):
     lt = batch["lifetime_y"]
     lt_valid = batch["lifetime_censored"] == 0
     cls_y = batch["label"]
     cls_valid = batch["censor"] == 0
 
     loss_reg = torch.tensor(0.0, device=device)
+    loss_rank = torch.tensor(0.0, device=device)
     if lt_valid.any():
-        # README 建议 SmoothL1(log1p)
-        loss_reg = F.smooth_l1_loss(
-            torch.log1p(reg_pred[lt_valid]),
-            torch.log1p(lt[lt_valid]),
-        )
+        # README 建议 SmoothL1(log1p)；对 nonzero 加权以拉高 nonzero_spearman
+        pred_l = torch.log1p(reg_pred[lt_valid])
+        tgt_l = torch.log1p(lt[lt_valid])
+        per = F.smooth_l1_loss(pred_l, tgt_l, reduction="none")
+        w = torch.ones_like(per)
+        nz = lt[lt_valid] > 0
+        w[nz] = args.nonzero_weight
+        loss_reg = (per * w).sum() / w.sum().clamp(min=1.0)
+
+        if args.rank_weight > 0 and nz.sum() >= 2:
+            loss_rank = pairwise_rank_loss(
+                torch.log1p(reg_pred[lt_valid][nz]),
+                torch.log1p(lt[lt_valid][nz]),
+                max_pairs=args.rank_pairs,
+            )
 
     loss_cls = torch.tensor(0.0, device=device)
     if cls_valid.any():
-        pw = torch.tensor([pos_weight], device=device)
+        pw = torch.tensor([args.pos_weight], device=device)
         loss_cls = F.binary_cross_entropy_with_logits(
             cls_logit[cls_valid],
             cls_y[cls_valid],
             pos_weight=pw,
         )
 
-    total = reg_w * loss_reg + cls_w * loss_cls
+    total = (
+        args.reg_weight * loss_reg
+        + args.cls_weight * loss_cls
+        + args.rank_weight * loss_rank
+    )
     return total, {
         "loss": float(total.detach()),
         "loss_reg": float(loss_reg.detach()),
         "loss_cls": float(loss_cls.detach()),
+        "loss_rank": float(loss_rank.detach()),
     }
 
 
@@ -158,23 +209,22 @@ def print_metrics(tag: str, m: dict):
 
 def train_one_epoch(model, loader, opt, device, args):
     model.train()
-    totals = {"loss": 0.0, "loss_reg": 0.0, "loss_cls": 0.0, "n": 0}
+    totals = {"loss": 0.0, "loss_reg": 0.0, "loss_cls": 0.0, "loss_rank": 0.0, "n": 0}
     for batch in loader:
         batch = {k: v.to(device) for k, v in batch.items()}
         opt.zero_grad(set_to_none=True)
         reg, cls = model(batch["traj"], batch["traj_mask"], batch["meta"])
-        loss, parts = multitask_loss(
-            batch, reg, cls, args.reg_weight, args.cls_weight, args.pos_weight, device
-        )
+        loss, parts = multitask_loss(batch, reg, cls, args, device)
         loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         n = batch["traj"].shape[0]
         totals["n"] += n
-        for k in ("loss", "loss_reg", "loss_cls"):
+        for k in ("loss", "loss_reg", "loss_cls", "loss_rank"):
             totals[k] += parts[k] * n
     if totals["n"] == 0:
         return totals
-    for k in ("loss", "loss_reg", "loss_cls"):
+    for k in ("loss", "loss_reg", "loss_cls", "loss_rank"):
         totals[k] /= totals["n"]
     return totals
 
@@ -196,12 +246,21 @@ def main():
     if device.type == "cuda":
         print(f"gpu={torch.cuda.get_device_name(0)}")
 
-    print("加载 train/validation ...")
+    print(f"target={args.target}  (remaining=剩余寿命@score_time)", flush=True)
+    print("加载 train/validation ...", flush=True)
     train_ds = ChunkSampleDataset(
-        args.data_dir, "train", max_samples=args.max_samples, verbose=True
+        args.data_dir,
+        "train",
+        max_samples=args.max_samples,
+        verbose=True,
+        target=args.target,
     )
     val_ds = ChunkSampleDataset(
-        args.data_dir, "validation", max_samples=args.max_samples, verbose=True
+        args.data_dir,
+        "validation",
+        max_samples=args.max_samples,
+        verbose=True,
+        target=args.target,
     )
     train_loader = DataLoader(
         train_ds,
@@ -218,10 +277,13 @@ def main():
         collate_fn=collate_flatten,
     )
 
-    model = build_model(hidden=args.hidden).to(device)
+    model = build_model(hidden=args.hidden, dropout=args.dropout).to(device)
     n_params = count_parameters(model)
     print(f"params={n_params:,} (<=100K)")
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    scheduler = None
+    if args.cosine:
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs)
 
     best_score = -1e18
     best_path = out_dir / "best.pt"
@@ -231,10 +293,14 @@ def main():
     for epoch in range(1, args.epochs + 1):
         t0 = time.perf_counter()
         tr = train_one_epoch(model, train_loader, opt, device, args)
+        if scheduler is not None:
+            scheduler.step()
+        lr_now = opt.param_groups[0]["lr"]
         msg = (f"epoch {epoch:02d}  loss={tr['loss']:.4f}  "
                f"reg={tr['loss_reg']:.4f}  cls={tr['loss_cls']:.4f}  "
+               f"rank={tr.get('loss_rank', 0):.4f}  lr={lr_now:.2e}  "
                f"time={time.perf_counter()-t0:.1f}s")
-        print(msg)
+        print(msg, flush=True)
 
         if epoch % args.eval_every != 0 and epoch != args.epochs:
             continue
@@ -279,7 +345,11 @@ def main():
     ckpt = torch.load(best_path, map_location=device, weights_only=False)
     model.load_state_dict(ckpt["model"])
     test_ds = ChunkSampleDataset(
-        args.data_dir, "test", max_samples=args.max_samples, verbose=True
+        args.data_dir,
+        "test",
+        max_samples=args.max_samples,
+        verbose=True,
+        target=args.target,
     )
     test_loader = DataLoader(
         test_ds,
