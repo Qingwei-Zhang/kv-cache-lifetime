@@ -1,0 +1,28 @@
+{
+  "best_epoch": 38,
+  "params": 80324,
+  "val": {
+    "spearman": 0.6530,
+    "nonzero_spearman": 0.3811,
+    "auprc": 0.9308,
+    "auroc": 0.9643,
+    "recall@30": 0.8724,
+    "mae": 9.0252
+  },
+  "test": {
+    "spearman": 0.6541,
+    "mae": 9.0149,
+    "rmse": 12.3398,
+    "r2": 0.4298,
+    "reg_n": 516448,
+    "nonzero_spearman": 0.3808,
+    "nonzero_n": 174088,
+    "nonzero_mae": 9.296,
+    "auprc": 0.9312,
+    "auroc": 0.9646,
+    "recall@30": 0.8746,
+    "base_rate": 0.271,
+    "evict_ndcg": 0.9831,
+    "evict_recall@30": 0.4087
+  }
+}

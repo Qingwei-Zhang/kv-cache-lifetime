@@ -38,22 +38,29 @@ def parse_args():
         help="remaining=写盘/决策时刻剩余寿命；lifetime=从 birth 起的全寿命",
     )
     p.add_argument("--epochs", type=int, default=10)
-    p.add_argument("--batch-size", type=int, default=8)
+    p.add_argument("--batch-size", type=int, default=16)
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--weight-decay", type=float, default=1e-4)
-    p.add_argument("--reg-weight", type=float, default=1.5)
-    p.add_argument("--cls-weight", type=float, default=0.7)
-    p.add_argument("--pos-weight", type=float, default=3.0, help="BCE 正类权重")
-    p.add_argument("--nonzero-weight", type=float, default=3.0, help="lifetime>0 回归样本权重")
-    p.add_argument("--rank-weight", type=float, default=0.3, help="nonzero pairwise 排序损失权重")
-    p.add_argument("--rank-pairs", type=int, default=2048, help="每 batch 最多采样排序对")
-    p.add_argument("--hidden", type=int, default=80)
-    p.add_argument("--dropout", type=float, default=0.1)
+    p.add_argument("--reg-weight", type=float, default=1.6)
+    p.add_argument("--cls-weight", type=float, default=0.35)
+    p.add_argument("--nz-weight", type=float, default=1.0, help="remaining>0 BCE 权重")
+    p.add_argument("--cens-weight", type=float, default=0.4, help="截尾下界 hinge 权重")
+    p.add_argument("--pos-weight", type=float, default=3.0, help="windowed-hit BCE 正类权重")
+    p.add_argument("--nonzero-weight", type=float, default=1.0, help="保留兼容；v4 回归默认只在 remaining>0 上")
+    p.add_argument("--rank-weight", type=float, default=0.7, help="nonzero pairwise 排序损失权重")
+    p.add_argument("--list-weight", type=float, default=0.2, help="ListNet 权重")
+    p.add_argument("--rank-pairs", type=int, default=4096, help="每 batch 最多采样排序对")
+    p.add_argument("--list-k", type=int, default=256, help="ListNet 每 batch 抽样数")
+    p.add_argument("--hurdle-weight", type=float, default=0.9, help="sigmoid(nz)*reg 对全体 remaining 的重建")
+    p.add_argument("--rank-all-weight", type=float, default=0.35, help="全体（含 0）pairwise 排序")
+    p.add_argument("--init-ckpt", default=None, help="热启动 checkpoint")
+    p.add_argument("--hidden", type=int, default=96)
+    p.add_argument("--dropout", type=float, default=0.12)
     p.add_argument("--max-samples", type=int, default=None, help="限制每划分样本数（冒烟）")
     p.add_argument("--num-workers", type=int, default=0)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--patience", type=int, default=8)
+    p.add_argument("--patience", type=int, default=10)
     p.add_argument("--cosine", action="store_true", help="AdamW + cosine annealing")
     p.add_argument(
         "--early-stop-metric",
@@ -77,48 +84,65 @@ def pairwise_rank_loss(
     target: torch.Tensor,
     max_pairs: int,
 ) -> torch.Tensor:
-    """对 lifetime 不同的样本对施加 margin ranking（鼓励相对顺序）。"""
+    """难例优先：剩余寿命接近的对权重大（对 Spearman 更关键）。"""
     n = pred.numel()
     if n < 2:
         return pred.new_zeros(())
-    # 随机采样 index 对
-    n_pairs = min(max_pairs, n * (n - 1) // 2, n * 8)
+    n_pairs = min(max_pairs, n * (n - 1) // 2, n * 12)
     i = torch.randint(0, n, (n_pairs,), device=pred.device)
     j = torch.randint(0, n, (n_pairs,), device=pred.device)
     diff_t = target[i] - target[j]
-    keep = diff_t.abs() > 1e-6
+    keep = diff_t.abs() > 1e-4
     if not keep.any():
         return pred.new_zeros(())
     i, j, diff_t = i[keep], j[keep], diff_t[keep]
-    # sign: +1 表示 i 应大于 j
     sign = torch.sign(diff_t)
-    return F.softplus(-(pred[i] - pred[j]) * sign).mean()
+    w = 1.0 / (diff_t.abs() + 0.25)
+    w = w / w.mean().clamp(min=1e-6)
+    per = F.softplus(-(pred[i] - pred[j]) * sign)
+    return (per * w).mean()
 
 
-def multitask_loss(batch, reg_pred, cls_logit, args, device):
+def listnet_loss(pred: torch.Tensor, target: torch.Tensor, k: int, tau: float = 0.35) -> torch.Tensor:
+    """ListNet，温度 < 1 让排序分布更尖锐，避免塌成均匀分布。"""
+    n = pred.numel()
+    if n < 4:
+        return pred.new_zeros(())
+    k = min(k, n)
+    idx = torch.randperm(n, device=pred.device)[:k]
+    p = F.log_softmax(pred[idx] / tau, dim=0)
+    y = F.softmax(target[idx] / tau, dim=0)
+    return -(y * p).sum()
+
+
+def multitask_loss(batch, reg_pred, cls_logit, nz_logit, args, device):
     lt = batch["lifetime_y"]
     lt_valid = batch["lifetime_censored"] == 0
     cls_y = batch["label"]
     cls_valid = batch["censor"] == 0
+    nz_y = (lt > 0).float()
+
+    loss_nz = torch.tensor(0.0, device=device)
+    if lt_valid.any():
+        # remaining>0 比 windowed-hit 更贴近主指标
+        pos = nz_y[lt_valid].mean().clamp(min=0.05, max=0.95)
+        pw = ((1.0 - pos) / pos).detach()
+        loss_nz = F.binary_cross_entropy_with_logits(
+            nz_logit[lt_valid], nz_y[lt_valid], pos_weight=pw
+        )
 
     loss_reg = torch.tensor(0.0, device=device)
     loss_rank = torch.tensor(0.0, device=device)
-    if lt_valid.any():
-        # README 建议 SmoothL1(log1p)；对 nonzero 加权以拉高 nonzero_spearman
-        pred_l = torch.log1p(reg_pred[lt_valid])
-        tgt_l = torch.log1p(lt[lt_valid])
-        per = F.smooth_l1_loss(pred_l, tgt_l, reduction="none")
-        w = torch.ones_like(per)
-        nz = lt[lt_valid] > 0
-        w[nz] = args.nonzero_weight
-        loss_reg = (per * w).sum() / w.sum().clamp(min=1.0)
-
+    loss_list = torch.tensor(0.0, device=device)
+    nz = lt_valid & (lt > 0)
+    if nz.any():
+        pred_l = torch.log1p(reg_pred[nz])
+        tgt_l = torch.log1p(lt[nz])
+        loss_reg = F.smooth_l1_loss(pred_l, tgt_l)
         if args.rank_weight > 0 and nz.sum() >= 2:
-            loss_rank = pairwise_rank_loss(
-                torch.log1p(reg_pred[lt_valid][nz]),
-                torch.log1p(lt[lt_valid][nz]),
-                max_pairs=args.rank_pairs,
-            )
+            loss_rank = pairwise_rank_loss(pred_l, tgt_l, max_pairs=args.rank_pairs)
+        if args.list_weight > 0 and nz.sum() >= 4:
+            loss_list = listnet_loss(pred_l, tgt_l, k=args.list_k)
 
     loss_cls = torch.tensor(0.0, device=device)
     if cls_valid.any():
@@ -129,34 +153,72 @@ def multitask_loss(batch, reg_pred, cls_logit, args, device):
             pos_weight=pw,
         )
 
+    loss_cens = torch.tensor(0.0, device=device)
+    cens = batch["lifetime_censored"] == 1
+    if args.cens_weight > 0 and cens.any():
+        # 截尾：真实 remaining ≥ 标注值，惩罚预测过短
+        loss_cens = F.relu(torch.log1p(lt[cens]) - torch.log1p(reg_pred[cens])).mean()
+
+    loss_hurdle = torch.tensor(0.0, device=device)
+    loss_rank_all = torch.tensor(0.0, device=device)
+    rank_score = torch.sigmoid(nz_logit) * reg_pred
+    if lt_valid.any() and args.hurdle_weight > 0:
+        loss_hurdle = F.smooth_l1_loss(
+            torch.log1p(rank_score[lt_valid]),
+            torch.log1p(lt[lt_valid]),
+        )
+    if lt_valid.any() and args.rank_all_weight > 0 and lt_valid.sum() >= 2:
+        loss_rank_all = pairwise_rank_loss(
+            torch.log1p(rank_score[lt_valid]),
+            torch.log1p(lt[lt_valid]),
+            max_pairs=args.rank_pairs,
+        )
+
     total = (
         args.reg_weight * loss_reg
         + args.cls_weight * loss_cls
+        + args.nz_weight * loss_nz
         + args.rank_weight * loss_rank
+        + args.list_weight * loss_list
+        + args.cens_weight * loss_cens
+        + args.hurdle_weight * loss_hurdle
+        + args.rank_all_weight * loss_rank_all
     )
     return total, {
         "loss": float(total.detach()),
         "loss_reg": float(loss_reg.detach()),
         "loss_cls": float(loss_cls.detach()),
         "loss_rank": float(loss_rank.detach()),
+        "loss_nz": float(loss_nz.detach()),
+        "loss_list": float(loss_list.detach()),
+        "loss_cens": float(loss_cens.detach()),
+        "loss_hurdle": float(loss_hurdle.detach()),
+        "loss_rank_all": float(loss_rank_all.detach()),
     }
 
 
 @torch.no_grad()
 def predict_loader(model, loader, device):
     model.eval()
-    regs, clss, lts, labels, cens, lt_cens = [], [], [], [], [], []
+    regs, ranks, clss, lts, labels, cens, lt_cens = [], [], [], [], [], [], []
     for batch in loader:
-        batch = {k: v.to(device) for k, v in batch.items()}
-        reg, cls = model(batch["traj"], batch["traj_mask"], batch["meta"])
-        regs.append(reg.cpu().numpy())
+        extra = batch.get("extra")
+        batch_dev = {k: v.to(device) for k, v in batch.items()}
+        extra_dev = batch_dev.get("extra")
+        rem, cls, nz = model(
+            batch_dev["traj"], batch_dev["traj_mask"], batch_dev["meta"], extra_dev
+        )
+        rank = torch.sigmoid(nz) * rem
+        regs.append(rem.cpu().numpy())
+        ranks.append(rank.cpu().numpy())
         clss.append(torch.sigmoid(cls).cpu().numpy())
-        lts.append(batch["lifetime_y"].cpu().numpy())
-        labels.append(batch["label"].cpu().numpy())
-        cens.append(batch["censor"].cpu().numpy())
-        lt_cens.append(batch["lifetime_censored"].cpu().numpy())
+        lts.append(batch_dev["lifetime_y"].cpu().numpy())
+        labels.append(batch_dev["label"].cpu().numpy())
+        cens.append(batch_dev["censor"].cpu().numpy())
+        lt_cens.append(batch_dev["lifetime_censored"].cpu().numpy())
     return {
-        "reg": np.concatenate(regs),
+        "reg": np.concatenate(ranks),
+        "reg_raw": np.concatenate(regs),
         "cls": np.concatenate(clss),
         "lifetime_y": np.concatenate(lts),
         "label": np.concatenate(labels),
@@ -167,12 +229,13 @@ def predict_loader(model, loader, device):
 
 def evaluate_predictions(pred: dict) -> dict:
     lt = pred["lifetime_y"]
-    reg = pred["reg"]
+    rank = pred["reg"]
+    rem = pred.get("reg_raw", rank)
     lt_valid = pred["lifetime_censored"] == 0
     cls_valid = pred["censor"] == 0
 
     out = {}
-    m = regression_metrics(lt[lt_valid], reg[lt_valid])
+    m = regression_metrics(lt[lt_valid], rank[lt_valid])
     out["spearman"] = m["spearman"]
     out["mae"] = m["mae"]
     out["rmse"] = m["rmse"]
@@ -181,12 +244,14 @@ def evaluate_predictions(pred: dict) -> dict:
 
     nz = lt[lt_valid] > 0
     if nz.any():
-        mnz = regression_metrics(lt[lt_valid][nz], reg[lt_valid][nz])
+        mnz = regression_metrics(lt[lt_valid][nz], rem[lt_valid][nz])
         out["nonzero_spearman"] = mnz["spearman"]
         out["nonzero_n"] = mnz["n"]
+        out["nonzero_mae"] = mnz["mae"]
     else:
         out["nonzero_spearman"] = float("nan")
         out["nonzero_n"] = 0
+        out["nonzero_mae"] = float("nan")
 
     cm = evaluate_scores(pred["label"][cls_valid], pred["cls"][cls_valid])
     out["auprc"] = cm["auprc"]
@@ -194,7 +259,7 @@ def evaluate_predictions(pred: dict) -> dict:
     out["recall@30"] = cm["by_budget"].get(0.30, {}).get("recall", float("nan"))
     out["base_rate"] = cm["base_rate"]
 
-    ev = evaluate_eviction(lt, reg)
+    ev = evaluate_eviction(lt, rank)
     out["evict_ndcg"] = ev["ndcg"]
     out["evict_recall@30"] = ev["by_budget"].get(0.30, {}).get("recall", float("nan"))
     return out
@@ -209,22 +274,26 @@ def print_metrics(tag: str, m: dict):
 
 def train_one_epoch(model, loader, opt, device, args):
     model.train()
-    totals = {"loss": 0.0, "loss_reg": 0.0, "loss_cls": 0.0, "loss_rank": 0.0, "n": 0}
+    keys = ("loss", "loss_reg", "loss_cls", "loss_rank", "loss_nz", "loss_list", "loss_cens", "loss_hurdle", "loss_rank_all")
+    totals = {k: 0.0 for k in keys}
+    totals["n"] = 0
     for batch in loader:
         batch = {k: v.to(device) for k, v in batch.items()}
         opt.zero_grad(set_to_none=True)
-        reg, cls = model(batch["traj"], batch["traj_mask"], batch["meta"])
-        loss, parts = multitask_loss(batch, reg, cls, args, device)
+        rem, cls, nz = model(
+            batch["traj"], batch["traj_mask"], batch["meta"], batch.get("extra")
+        )
+        loss, parts = multitask_loss(batch, rem, cls, nz, args, device)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         n = batch["traj"].shape[0]
         totals["n"] += n
-        for k in ("loss", "loss_reg", "loss_cls", "loss_rank"):
+        for k in keys:
             totals[k] += parts[k] * n
     if totals["n"] == 0:
         return totals
-    for k in ("loss", "loss_reg", "loss_cls", "loss_rank"):
+    for k in keys:
         totals[k] /= totals["n"]
     return totals
 
@@ -280,6 +349,10 @@ def main():
     model = build_model(hidden=args.hidden, dropout=args.dropout).to(device)
     n_params = count_parameters(model)
     print(f"params={n_params:,} (<=100K)")
+    if args.init_ckpt:
+        ckpt0 = torch.load(args.init_ckpt, map_location=device, weights_only=False)
+        missing, unexpected = model.load_state_dict(ckpt0["model"], strict=False)
+        print(f"loaded init_ckpt={args.init_ckpt}  missing={len(missing)} unexpected={len(unexpected)}")
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     scheduler = None
     if args.cosine:
@@ -297,9 +370,9 @@ def main():
             scheduler.step()
         lr_now = opt.param_groups[0]["lr"]
         msg = (f"epoch {epoch:02d}  loss={tr['loss']:.4f}  "
-               f"reg={tr['loss_reg']:.4f}  cls={tr['loss_cls']:.4f}  "
-               f"rank={tr.get('loss_rank', 0):.4f}  lr={lr_now:.2e}  "
-               f"time={time.perf_counter()-t0:.1f}s")
+               f"reg={tr['loss_reg']:.4f}  hurdle={tr.get('loss_hurdle', 0):.4f}  "
+               f"rank={tr.get('loss_rank', 0):.4f}  list={tr.get('loss_list', 0):.4f}  "
+               f"lr={lr_now:.2e}  time={time.perf_counter()-t0:.1f}s")
         print(msg, flush=True)
 
         if epoch % args.eval_every != 0 and epoch != args.epochs:

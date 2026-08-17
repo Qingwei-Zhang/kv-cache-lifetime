@@ -1,0 +1,163 @@
+device=cuda  cuda_available=True
+gpu=NVIDIA GeForce RTX 5090
+target=remaining  (remaining=剩余寿命@score_time)
+加载 train/validation ...
+[dataset] reading part_0000.pt ...
+  have 4003/20312
+[dataset] reading part_0001.pt ...
+  have 7981/20312
+[dataset] reading part_0002.pt ...
+  have 11990/20312
+[dataset] reading part_0003.pt ...
+  have 16019/20312
+[dataset] reading part_0004.pt ...
+  have 20006/20312
+[dataset] reading part_0005.pt ...
+  have 20312/20312
+[dataset] reading part_0000.pt ...
+  have 522/2539
+[dataset] reading part_0001.pt ...
+  have 1041/2539
+[dataset] reading part_0002.pt ...
+  have 1541/2539
+[dataset] reading part_0003.pt ...
+  have 2014/2539
+[dataset] reading part_0004.pt ...
+  have 2499/2539
+[dataset] reading part_0005.pt ...
+  have 2539/2539
+params=80,324 (<=100K)
+epoch 01  loss=2.7044  reg=0.1766  nz=0.5854  rank=0.6617  list=5.5487  lr=9.98e-04  time=46.4s
+[val] spearman=0.6196  nonzero_sp=0.2874  auprc=0.9117  auroc=0.9525  recall@30=0.8503  mae=10.0182
+  ^ saved best (nonzero_spearman=0.2874) -> runs/remaining_v4/best.pt
+epoch 02  loss=2.5214  reg=0.1312  nz=0.5504  rank=0.6436  list=5.5474  lr=9.94e-04  time=49.2s
+[val] spearman=0.6261  nonzero_sp=0.3018  auprc=0.9168  auroc=0.9555  recall@30=0.8550  mae=10.8810
+  ^ saved best (nonzero_spearman=0.3018) -> runs/remaining_v4/best.pt
+epoch 03  loss=2.4960  reg=0.1299  nz=0.5365  rank=0.6389  list=5.5470  lr=9.86e-04  time=50.6s
+[val] spearman=0.6324  nonzero_sp=0.3182  auprc=0.9188  auroc=0.9568  recall@30=0.8577  mae=9.7880
+  ^ saved best (nonzero_spearman=0.3182) -> runs/remaining_v4/best.pt
+epoch 04  loss=2.4816  reg=0.1290  nz=0.5294  rank=0.6350  list=5.5468  lr=9.76e-04  time=49.2s
+[val] spearman=0.6261  nonzero_sp=0.3246  auprc=0.9211  auroc=0.9581  recall@30=0.8607  mae=10.0653
+  ^ saved best (nonzero_spearman=0.3246) -> runs/remaining_v4/best.pt
+epoch 05  loss=2.4703  reg=0.1280  nz=0.5255  rank=0.6308  list=5.5466  lr=9.62e-04  time=50.8s
+[val] spearman=0.6297  nonzero_sp=0.3321  auprc=0.9222  auroc=0.9587  recall@30=0.8621  mae=9.5498
+  ^ saved best (nonzero_spearman=0.3321) -> runs/remaining_v4/best.pt
+epoch 06  loss=2.4595  reg=0.1272  nz=0.5210  rank=0.6263  list=5.5467  lr=9.46e-04  time=48.6s
+[val] spearman=0.6367  nonzero_sp=0.3459  auprc=0.9242  auroc=0.9600  recall@30=0.8647  mae=9.6931
+  ^ saved best (nonzero_spearman=0.3459) -> runs/remaining_v4/best.pt
+epoch 07  loss=2.4481  reg=0.1263  nz=0.5152  rank=0.6233  list=5.5464  lr=9.26e-04  time=43.5s
+[val] spearman=0.6438  nonzero_sp=0.3410  auprc=0.9239  auroc=0.9600  recall@30=0.8636  mae=9.5431
+  no improve, patience=9
+epoch 08  loss=2.4403  reg=0.1256  nz=0.5119  rank=0.6208  list=5.5458  lr=9.05e-04  time=50.3s
+[val] spearman=0.6445  nonzero_sp=0.3513  auprc=0.9251  auroc=0.9606  recall@30=0.8653  mae=9.3690
+  ^ saved best (nonzero_spearman=0.3513) -> runs/remaining_v4/best.pt
+epoch 09  loss=2.4342  reg=0.1251  nz=0.5091  rank=0.6191  list=5.5454  lr=8.80e-04  time=49.6s
+[val] spearman=0.6345  nonzero_sp=0.3567  auprc=0.9261  auroc=0.9612  recall@30=0.8665  mae=10.1288
+  ^ saved best (nonzero_spearman=0.3567) -> runs/remaining_v4/best.pt
+epoch 10  loss=2.4279  reg=0.1246  nz=0.5061  rank=0.6173  list=5.5455  lr=8.54e-04  time=49.5s
+[val] spearman=0.6350  nonzero_sp=0.3616  auprc=0.9267  auroc=0.9616  recall@30=0.8679  mae=10.2142
+  ^ saved best (nonzero_spearman=0.3616) -> runs/remaining_v4/best.pt
+epoch 11  loss=2.4234  reg=0.1241  nz=0.5042  rank=0.6160  list=5.5450  lr=8.25e-04  time=40.7s
+[val] spearman=0.6455  nonzero_sp=0.3568  auprc=0.9265  auroc=0.9616  recall@30=0.8675  mae=9.5937
+  no improve, patience=9
+epoch 12  loss=2.4194  reg=0.1237  nz=0.5028  rank=0.6142  list=5.5447  lr=7.94e-04  time=49.7s
+[val] spearman=0.6508  nonzero_sp=0.3624  auprc=0.9269  auroc=0.9617  recall@30=0.8678  mae=8.7799
+  ^ saved best (nonzero_spearman=0.3624) -> runs/remaining_v4/best.pt
+epoch 13  loss=2.4141  reg=0.1233  nz=0.5001  rank=0.6131  list=5.5446  lr=7.61e-04  time=50.9s
+[val] spearman=0.6443  nonzero_sp=0.3557  auprc=0.9273  auroc=0.9621  recall@30=0.8686  mae=10.0001
+  no improve, patience=9
+epoch 14  loss=2.4106  reg=0.1229  nz=0.4987  rank=0.6117  list=5.5443  lr=7.27e-04  time=49.8s
+[val] spearman=0.6445  nonzero_sp=0.3630  auprc=0.9275  auroc=0.9622  recall@30=0.8683  mae=9.3878
+  ^ saved best (nonzero_spearman=0.3630) -> runs/remaining_v4/best.pt
+epoch 15  loss=2.4074  reg=0.1228  nz=0.4973  rank=0.6110  list=5.5446  lr=6.91e-04  time=50.2s
+[val] spearman=0.6410  nonzero_sp=0.3688  auprc=0.9285  auroc=0.9627  recall@30=0.8702  mae=9.7087
+  ^ saved best (nonzero_spearman=0.3688) -> runs/remaining_v4/best.pt
+epoch 16  loss=2.4032  reg=0.1223  nz=0.4954  rank=0.6096  list=5.5445  lr=6.55e-04  time=50.4s
+[val] spearman=0.6429  nonzero_sp=0.3636  auprc=0.9284  auroc=0.9628  recall@30=0.8700  mae=9.2311
+  no improve, patience=9
+epoch 17  loss=2.4004  reg=0.1222  nz=0.4939  rank=0.6088  list=5.5442  lr=6.17e-04  time=50.1s
+[val] spearman=0.6542  nonzero_sp=0.3702  auprc=0.9287  auroc=0.9629  recall@30=0.8700  mae=8.8072
+  ^ saved best (nonzero_spearman=0.3702) -> runs/remaining_v4/best.pt
+epoch 18  loss=2.3982  reg=0.1218  nz=0.4931  rank=0.6083  list=5.5439  lr=5.78e-04  time=48.7s
+[val] spearman=0.6416  nonzero_sp=0.3676  auprc=0.9292  auroc=0.9632  recall@30=0.8711  mae=9.2172
+  no improve, patience=9
+epoch 19  loss=2.3957  reg=0.1216  nz=0.4923  rank=0.6073  list=5.5438  lr=5.39e-04  time=49.3s
+[val] spearman=0.6469  nonzero_sp=0.3667  auprc=0.9280  auroc=0.9625  recall@30=0.8689  mae=9.6613
+  no improve, patience=8
+epoch 20  loss=2.3933  reg=0.1214  nz=0.4909  rank=0.6069  list=5.5440  lr=5.00e-04  time=49.9s
+[val] spearman=0.6486  nonzero_sp=0.3720  auprc=0.9274  auroc=0.9622  recall@30=0.8683  mae=9.2371
+  ^ saved best (nonzero_spearman=0.3720) -> runs/remaining_v4/best.pt
+epoch 21  loss=2.3905  reg=0.1210  nz=0.4901  rank=0.6056  list=5.5436  lr=4.61e-04  time=49.7s
+[val] spearman=0.6457  nonzero_sp=0.3750  auprc=0.9296  auroc=0.9635  recall@30=0.8713  mae=9.8060
+  ^ saved best (nonzero_spearman=0.3750) -> runs/remaining_v4/best.pt
+epoch 22  loss=2.3885  reg=0.1210  nz=0.4892  rank=0.6048  list=5.5434  lr=4.22e-04  time=48.9s
+[val] spearman=0.6519  nonzero_sp=0.3747  auprc=0.9295  auroc=0.9634  recall@30=0.8709  mae=8.9689
+  no improve, patience=9
+epoch 23  loss=2.3865  reg=0.1209  nz=0.4880  rank=0.6044  list=5.5435  lr=3.83e-04  time=49.6s
+[val] spearman=0.6500  nonzero_sp=0.3760  auprc=0.9297  auroc=0.9636  recall@30=0.8714  mae=9.1431
+  ^ saved best (nonzero_spearman=0.3760) -> runs/remaining_v4/best.pt
+epoch 24  loss=2.3848  reg=0.1207  nz=0.4874  rank=0.6037  list=5.5435  lr=3.45e-04  time=50.7s
+[val] spearman=0.6489  nonzero_sp=0.3734  auprc=0.9297  auroc=0.9635  recall@30=0.8710  mae=9.1804
+  no improve, patience=9
+epoch 25  loss=2.3824  reg=0.1204  nz=0.4867  rank=0.6024  list=5.5433  lr=3.09e-04  time=49.7s
+[val] spearman=0.6533  nonzero_sp=0.3749  auprc=0.9298  auroc=0.9636  recall@30=0.8713  mae=9.2472
+  no improve, patience=8
+epoch 26  loss=2.3805  reg=0.1204  nz=0.4855  rank=0.6022  list=5.5435  lr=2.73e-04  time=48.0s
+[val] spearman=0.6539  nonzero_sp=0.3767  auprc=0.9302  auroc=0.9638  recall@30=0.8720  mae=8.9619
+  ^ saved best (nonzero_spearman=0.3767) -> runs/remaining_v4/best.pt
+epoch 27  loss=2.3793  reg=0.1200  nz=0.4851  rank=0.6018  list=5.5433  lr=2.39e-04  time=50.6s
+[val] spearman=0.6509  nonzero_sp=0.3771  auprc=0.9302  auroc=0.9639  recall@30=0.8720  mae=9.4784
+  ^ saved best (nonzero_spearman=0.3771) -> runs/remaining_v4/best.pt
+epoch 28  loss=2.3774  reg=0.1200  nz=0.4842  rank=0.6013  list=5.5433  lr=2.06e-04  time=47.3s
+[val] spearman=0.6588  nonzero_sp=0.3778  auprc=0.9301  auroc=0.9639  recall@30=0.8720  mae=8.8003
+  ^ saved best (nonzero_spearman=0.3778) -> runs/remaining_v4/best.pt
+epoch 29  loss=2.3756  reg=0.1199  nz=0.4832  rank=0.6010  list=5.5428  lr=1.75e-04  time=49.8s
+[val] spearman=0.6427  nonzero_sp=0.3790  auprc=0.9302  auroc=0.9639  recall@30=0.8723  mae=9.5331
+  ^ saved best (nonzero_spearman=0.3790) -> runs/remaining_v4/best.pt
+epoch 30  loss=2.3749  reg=0.1197  nz=0.4833  rank=0.6003  list=5.5430  lr=1.46e-04  time=49.9s
+[val] spearman=0.6468  nonzero_sp=0.3806  auprc=0.9304  auroc=0.9640  recall@30=0.8722  mae=9.1819
+  ^ saved best (nonzero_spearman=0.3806) -> runs/remaining_v4/best.pt
+epoch 31  loss=2.3737  reg=0.1196  nz=0.4826  rank=0.6001  list=5.5433  lr=1.20e-04  time=50.1s
+[val] spearman=0.6462  nonzero_sp=0.3792  auprc=0.9305  auroc=0.9641  recall@30=0.8723  mae=9.3274
+  no improve, patience=9
+epoch 32  loss=2.3726  reg=0.1195  nz=0.4818  rank=0.6002  list=5.5429  lr=9.55e-05  time=49.9s
+[val] spearman=0.6544  nonzero_sp=0.3807  auprc=0.9306  auroc=0.9641  recall@30=0.8725  mae=9.1018
+  ^ saved best (nonzero_spearman=0.3807) -> runs/remaining_v4/best.pt
+epoch 33  loss=2.3717  reg=0.1196  nz=0.4815  rank=0.5993  list=5.5431  lr=7.37e-05  time=49.1s
+[val] spearman=0.6530  nonzero_sp=0.3810  auprc=0.9305  auroc=0.9641  recall@30=0.8721  mae=9.0325
+  ^ saved best (nonzero_spearman=0.3810) -> runs/remaining_v4/best.pt
+epoch 34  loss=2.3703  reg=0.1194  nz=0.4809  rank=0.5988  list=5.5431  lr=5.45e-05  time=50.1s
+[val] spearman=0.6572  nonzero_sp=0.3799  auprc=0.9306  auroc=0.9642  recall@30=0.8725  mae=8.8631
+  no improve, patience=9
+epoch 35  loss=2.3696  reg=0.1194  nz=0.4804  rank=0.5988  list=5.5432  lr=3.81e-05  time=49.6s
+[val] spearman=0.6507  nonzero_sp=0.3806  auprc=0.9307  auroc=0.9642  recall@30=0.8724  mae=9.3191
+  no improve, patience=8
+epoch 36  loss=2.3692  reg=0.1193  nz=0.4804  rank=0.5988  list=5.5429  lr=2.45e-05  time=47.7s
+[val] spearman=0.6521  nonzero_sp=0.3800  auprc=0.9307  auroc=0.9642  recall@30=0.8725  mae=9.0095
+  no improve, patience=7
+epoch 37  loss=2.3688  reg=0.1193  nz=0.4801  rank=0.5988  list=5.5429  lr=1.38e-05  time=49.4s
+[val] spearman=0.6535  nonzero_sp=0.3809  auprc=0.9307  auroc=0.9642  recall@30=0.8724  mae=9.1114
+  no improve, patience=6
+epoch 38  loss=2.3681  reg=0.1192  nz=0.4799  rank=0.5984  list=5.5430  lr=6.16e-06  time=49.8s
+[val] spearman=0.6530  nonzero_sp=0.3811  auprc=0.9308  auroc=0.9643  recall@30=0.8724  mae=9.0252
+  ^ saved best (nonzero_spearman=0.3811) -> runs/remaining_v4/best.pt
+epoch 39  loss=2.3678  reg=0.1193  nz=0.4796  rank=0.5983  list=5.5428  lr=1.54e-06  time=48.3s
+[val] spearman=0.6524  nonzero_sp=0.3811  auprc=0.9308  auroc=0.9643  recall@30=0.8725  mae=9.1059
+  no improve, patience=9
+epoch 40  loss=2.3678  reg=0.1190  nz=0.4799  rank=0.5982  list=5.5424  lr=0.00e+00  time=49.8s
+[val] spearman=0.6531  nonzero_sp=0.3810  auprc=0.9308  auroc=0.9643  recall@30=0.8726  mae=9.0771
+  no improve, patience=8
+加载 best 并评估 test ...
+[dataset] reading part_0000.pt ...
+  have 475/2540
+[dataset] reading part_0001.pt ...
+  have 978/2540
+[dataset] reading part_0002.pt ...
+  have 1469/2540
+[dataset] reading part_0003.pt ...
+  have 1967/2540
+[dataset] reading part_0004.pt ...
+  have 2495/2540
+[dataset] reading part_0005.pt ...
+  have 2540/2540
+[test] spearman=0.6541  nonzero_sp=0.3808  auprc=0.9312  auroc=0.9646  recall@30=0.8746  mae=9.0149

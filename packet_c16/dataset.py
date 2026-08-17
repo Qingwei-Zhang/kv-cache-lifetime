@@ -14,6 +14,58 @@ import torch
 from torch.utils.data import Dataset
 
 
+def compute_extra_features(sample: dict) -> np.ndarray:
+    """观察窗统计 + 决策时刻信息，补足 GRU 不易显式看到的量。
+
+    通道：hit 率、窗内最后一次 hit 位置、mean/max attn、尾部 hit、
+    score_time、剩余地平线、相邻 chunk hit 率。
+    """
+    traj = np.asarray(sample["traj"], dtype=np.float32)
+    mask = np.asarray(sample["traj_mask"], dtype=np.float32)
+    st = np.asarray(sample["score_time"], dtype=np.float32)
+    c, t, _ = traj.shape
+    hit = traj[:, :, 2] * mask
+    norm = traj[:, :, 0]
+    obs_len = mask.sum(axis=1).clip(min=1.0)
+    hit_rate = hit.sum(axis=1) / obs_len
+    has_hit = hit.sum(axis=1) > 0
+    last_idx = (hit > 0.5) * np.arange(t, dtype=np.float32)[None, :]
+    last_idx = last_idx.max(axis=1)
+    last_frac = np.where(has_hit, last_idx / np.maximum(obs_len - 1.0, 1.0), 0.0)
+    mean_n = (norm * mask).sum(axis=1) / obs_len
+    max_n = np.max(np.where(mask > 0, norm, -1e9), axis=1)
+    max_n = np.where(max_n < -1e8, 0.0, max_n)
+    # 最后 4 个有效步的 hit 率
+    tail = np.zeros(c, dtype=np.float32)
+    for i in range(c):
+        L = int(obs_len[i])
+        if L <= 0:
+            continue
+        sl = slice(max(0, L - 4), L)
+        tail[i] = hit[i, sl].mean()
+    st_n = np.clip(st, 0.0, 63.0) / 63.0
+    horizon = np.clip(63.0 - st, 0.0, 63.0) / 63.0
+    neigh = np.zeros(c, dtype=np.float32)
+    if c > 1:
+        neigh[1:] += hit_rate[:-1]
+        neigh[:-1] += hit_rate[1:]
+        if c > 2:
+            neigh[1:-1] *= 0.5
+    return np.stack(
+        [
+            hit_rate,
+            last_frac.astype(np.float32),
+            mean_n,
+            max_n.astype(np.float32),
+            tail,
+            st_n.astype(np.float32),
+            horizon.astype(np.float32),
+            neigh,
+        ],
+        axis=1,
+    ).astype(np.float32)
+
+
 def compute_remaining_y(sample: dict) -> tuple[np.ndarray, np.ndarray]:
     """在 score_time 预测剩余寿命。
 
@@ -96,6 +148,7 @@ class ChunkSampleDataset(Dataset):
             "lifetime_y": torch.as_tensor(y, dtype=torch.float32),
             "lifetime_censored": torch.as_tensor(y_censor, dtype=torch.long),
             "score_time": torch.as_tensor(np.asarray(s["score_time"]), dtype=torch.long),
+            "extra": torch.as_tensor(compute_extra_features(s), dtype=torch.float32),
         }
 
 

@@ -1,0 +1,104 @@
+device=cuda  cuda_available=True
+gpu=NVIDIA GeForce RTX 5090
+target=remaining  (remaining=剩余寿命@score_time)
+加载 train/validation ...
+[dataset] reading part_0000.pt ...
+  have 4003/20312
+[dataset] reading part_0001.pt ...
+  have 7981/20312
+[dataset] reading part_0002.pt ...
+  have 11990/20312
+[dataset] reading part_0003.pt ...
+  have 16019/20312
+[dataset] reading part_0004.pt ...
+  have 20006/20312
+[dataset] reading part_0005.pt ...
+  have 20312/20312
+[dataset] reading part_0000.pt ...
+  have 522/2539
+[dataset] reading part_0001.pt ...
+  have 1041/2539
+[dataset] reading part_0002.pt ...
+  have 1541/2539
+[dataset] reading part_0003.pt ...
+  have 2014/2539
+[dataset] reading part_0004.pt ...
+  have 2499/2539
+[dataset] reading part_0005.pt ...
+  have 2539/2539
+params=80,324 (<=100K)
+loaded init_ckpt=runs/remaining_v4/best.pt  missing=0 unexpected=0
+epoch 01  loss=2.6859  reg=0.1157  hurdle=0.7034  rank=0.6676  list=5.5654  lr=1.99e-04  time=52.1s
+[val] spearman=0.6654  nonzero_sp=0.3743  auprc=0.9306  auroc=0.9641  recall@30=0.8724  mae=8.0897
+  ^ saved best (nonzero_spearman=0.3743) -> runs/remaining_v5/best.pt
+epoch 02  loss=2.6833  reg=0.1154  hurdle=0.6962  rank=0.6676  list=5.5610  lr=1.95e-04  time=54.4s
+[val] spearman=0.6676  nonzero_sp=0.3720  auprc=0.9306  auroc=0.9641  recall@30=0.8725  mae=8.2774
+  no improve, patience=7
+epoch 03  loss=2.6835  reg=0.1153  hurdle=0.6959  rank=0.6677  list=5.5609  lr=1.89e-04  time=54.2s
+[val] spearman=0.6682  nonzero_sp=0.3724  auprc=0.9307  auroc=0.9642  recall@30=0.8727  mae=7.9303
+  no improve, patience=6
+epoch 04  loss=2.6815  reg=0.1152  hurdle=0.6940  rank=0.6673  list=5.5594  lr=1.81e-04  time=48.7s
+[val] spearman=0.6678  nonzero_sp=0.3723  auprc=0.9307  auroc=0.9642  recall@30=0.8726  mae=8.0364
+  no improve, patience=5
+epoch 05  loss=2.6808  reg=0.1153  hurdle=0.6927  rank=0.6674  list=5.5583  lr=1.71e-04  time=53.9s
+[val] spearman=0.6673  nonzero_sp=0.3728  auprc=0.9309  auroc=0.9643  recall@30=0.8727  mae=7.9811
+  no improve, patience=4
+epoch 06  loss=2.6804  reg=0.1152  hurdle=0.6923  rank=0.6674  list=5.5592  lr=1.59e-04  time=54.2s
+[val] spearman=0.6658  nonzero_sp=0.3751  auprc=0.9310  auroc=0.9644  recall@30=0.8729  mae=8.1252
+  ^ saved best (nonzero_spearman=0.3751) -> runs/remaining_v5/best.pt
+epoch 07  loss=2.6791  reg=0.1150  hurdle=0.6925  rank=0.6672  list=5.5578  lr=1.45e-04  time=54.5s
+[val] spearman=0.6672  nonzero_sp=0.3728  auprc=0.9309  auroc=0.9643  recall@30=0.8729  mae=8.0197
+  no improve, patience=7
+epoch 08  loss=2.6781  reg=0.1151  hurdle=0.6917  rank=0.6674  list=5.5576  lr=1.31e-04  time=52.7s
+[val] spearman=0.6687  nonzero_sp=0.3733  auprc=0.9309  auroc=0.9644  recall@30=0.8726  mae=7.9434
+  no improve, patience=6
+epoch 09  loss=2.6775  reg=0.1149  hurdle=0.6905  rank=0.6673  list=5.5591  lr=1.16e-04  time=54.2s
+[val] spearman=0.6658  nonzero_sp=0.3752  auprc=0.9310  auroc=0.9644  recall@30=0.8729  mae=8.1889
+  ^ saved best (nonzero_spearman=0.3752) -> runs/remaining_v5/best.pt
+epoch 10  loss=2.6766  reg=0.1148  hurdle=0.6903  rank=0.6670  list=5.5594  lr=1.00e-04  time=53.9s
+[val] spearman=0.6689  nonzero_sp=0.3752  auprc=0.9310  auroc=0.9644  recall@30=0.8730  mae=8.1419
+  no improve, patience=7
+epoch 11  loss=2.6755  reg=0.1148  hurdle=0.6892  rank=0.6671  list=5.5587  lr=8.44e-05  time=53.6s
+[val] spearman=0.6678  nonzero_sp=0.3758  auprc=0.9310  auroc=0.9644  recall@30=0.8729  mae=8.0958
+  ^ saved best (nonzero_spearman=0.3758) -> runs/remaining_v5/best.pt
+epoch 12  loss=2.6751  reg=0.1148  hurdle=0.6892  rank=0.6672  list=5.5574  lr=6.91e-05  time=53.9s
+[val] spearman=0.6692  nonzero_sp=0.3752  auprc=0.9310  auroc=0.9645  recall@30=0.8729  mae=8.0619
+  no improve, patience=7
+epoch 13  loss=2.6738  reg=0.1148  hurdle=0.6879  rank=0.6670  list=5.5564  lr=5.46e-05  time=53.7s
+[val] spearman=0.6699  nonzero_sp=0.3743  auprc=0.9310  auroc=0.9644  recall@30=0.8730  mae=7.9031
+  no improve, patience=6
+epoch 14  loss=2.6730  reg=0.1148  hurdle=0.6880  rank=0.6670  list=5.5568  lr=4.12e-05  time=54.0s
+[val] spearman=0.6678  nonzero_sp=0.3766  auprc=0.9311  auroc=0.9645  recall@30=0.8731  mae=7.9664
+  ^ saved best (nonzero_spearman=0.3766) -> runs/remaining_v5/best.pt
+epoch 15  loss=2.6725  reg=0.1147  hurdle=0.6877  rank=0.6670  list=5.5568  lr=2.93e-05  time=54.6s
+[val] spearman=0.6677  nonzero_sp=0.3751  auprc=0.9311  auroc=0.9645  recall@30=0.8733  mae=8.0698
+  no improve, patience=7
+epoch 16  loss=2.6714  reg=0.1147  hurdle=0.6871  rank=0.6668  list=5.5566  lr=1.91e-05  time=53.7s
+[val] spearman=0.6694  nonzero_sp=0.3756  auprc=0.9311  auroc=0.9645  recall@30=0.8731  mae=7.9737
+  no improve, patience=6
+epoch 17  loss=2.6712  reg=0.1147  hurdle=0.6875  rank=0.6668  list=5.5563  lr=1.09e-05  time=54.2s
+[val] spearman=0.6686  nonzero_sp=0.3763  auprc=0.9312  auroc=0.9645  recall@30=0.8732  mae=7.9891
+  no improve, patience=5
+epoch 18  loss=2.6709  reg=0.1147  hurdle=0.6883  rank=0.6670  list=5.5560  lr=4.89e-06  time=54.4s
+[val] spearman=0.6693  nonzero_sp=0.3764  auprc=0.9312  auroc=0.9645  recall@30=0.8731  mae=7.9426
+  no improve, patience=4
+epoch 19  loss=2.6708  reg=0.1146  hurdle=0.6875  rank=0.6669  list=5.5574  lr=1.23e-06  time=55.1s
+[val] spearman=0.6693  nonzero_sp=0.3762  auprc=0.9312  auroc=0.9645  recall@30=0.8731  mae=7.9538
+  no improve, patience=3
+epoch 20  loss=2.6703  reg=0.1147  hurdle=0.6873  rank=0.6668  list=5.5566  lr=0.00e+00  time=54.3s
+[val] spearman=0.6692  nonzero_sp=0.3764  auprc=0.9312  auroc=0.9645  recall@30=0.8731  mae=7.9347
+  no improve, patience=2
+加载 best 并评估 test ...
+[dataset] reading part_0000.pt ...
+  have 475/2540
+[dataset] reading part_0001.pt ...
+  have 978/2540
+[dataset] reading part_0002.pt ...
+  have 1469/2540
+[dataset] reading part_0003.pt ...
+  have 1967/2540
+[dataset] reading part_0004.pt ...
+  have 2495/2540
+[dataset] reading part_0005.pt ...
+  have 2540/2540
+[test] spearman=0.6683  nonzero_sp=0.3794  auprc=0.9316  auroc=0.9648  recall@30=0.8752  mae=7.9469
